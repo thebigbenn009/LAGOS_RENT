@@ -2,10 +2,14 @@ package com.lagosrent.rental.infrastructure.client;
 
 import com.github.tomakehurst.wiremock.junit5.WireMockRuntimeInfo;
 import com.github.tomakehurst.wiremock.junit5.WireMockTest;
+import io.github.resilience4j.bulkhead.BulkheadRegistry;
+import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
+import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.RestClient;
 
 import java.util.UUID;
 
@@ -26,9 +30,18 @@ public class ListingClientConsumerContractTest {
 
     @BeforeEach
     void setUp(WireMockRuntimeInfo wmRuntimeInfo) {
-        // Point the client to Wiremock's ephemeral local port
         String mockBaseUrl = wmRuntimeInfo.getHttpBaseUrl();
-        this.listingClient = new ListingClient(mockBaseUrl);
+        CircuitBreakerConfig cbConfig = CircuitBreakerConfig.custom()
+                .ignoreExceptions(HttpClientErrorException.class)
+                .build();
+        this.listingClient = new ListingClient(
+                RestClient.builder(),
+                mockBaseUrl,
+                1500,
+                2500,
+                CircuitBreakerRegistry.of(cbConfig),
+                BulkheadRegistry.ofDefaults()
+        );
     }
 
     @Test
