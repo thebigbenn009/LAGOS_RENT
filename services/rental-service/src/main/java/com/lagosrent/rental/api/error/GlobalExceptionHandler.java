@@ -1,5 +1,6 @@
 package com.lagosrent.rental.api.error;
 
+import com.lagosrent.rental.application.exception.DownstreamServiceUnavailableException;
 import com.lagosrent.rental.application.exception.ResourceNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
@@ -9,6 +10,7 @@ import org.springframework.messaging.handler.annotation.support.MethodArgumentNo
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.client.HttpClientErrorException;
 
 import java.util.stream.Collectors;
 
@@ -104,6 +106,43 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
     }
 
+    @ExceptionHandler(DownstreamServiceUnavailableException.class)
+    public ResponseEntity<ErrorResponse> handleDownstreamUnavailable(
+            DownstreamServiceUnavailableException ex,
+            HttpServletRequest request
+    ) {
+        String correlationId = request.getHeader(CORRELATION_ID_HEADER);
+        log.warn(
+                "Downstream dependency [{}] unavailable on [{}], correlationId [{}]: {}",
+                ex.getServiceName(), request.getRequestURI(), correlationId, ex.getMessage()
+        );
+        ErrorResponse error = ErrorResponse.of(
+                HttpStatus.SERVICE_UNAVAILABLE.value(),
+                "Service Unavailable",
+                ex.getMessage(),
+                "DOWNSTREAM_SERVICE_UNAVAILABLE",
+                request.getRequestURI(),
+                correlationId
+        );
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(error);
+    }
+
+    @ExceptionHandler(HttpClientErrorException.NotFound.class)
+    public ResponseEntity<ErrorResponse> handleDownstreamNotFound(
+            HttpClientErrorException.NotFound ex,
+            HttpServletRequest request
+    ) {
+        String correlationId = request.getHeader(CORRELATION_ID_HEADER);
+        ErrorResponse error = ErrorResponse.of(
+                HttpStatus.NOT_FOUND.value(),
+                "Listing Not Found",
+                "Referenced listing could not be found in Listing Service.",
+                "LISTING_NOT_FOUND",
+                request.getRequestURI(),
+                correlationId
+        );
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
+    }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGenericException(Exception ex,

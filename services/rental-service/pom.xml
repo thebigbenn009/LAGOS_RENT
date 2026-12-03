@@ -145,9 +145,23 @@
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-opentelemetry</artifactId>
     </dependency>
+    <!-- Spring Boot 4 RestClient auto-configuration (provides OTel-instrumented RestClient.Builder) -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-restclient</artifactId>
+    </dependency>
+
+    <!-- Spring Cloud Circuit Breaker + Resilience4j core/bulkhead/micrometer modules -->
+    <dependency>
+      <groupId>org.springframework.cloud</groupId>
+      <artifactId>spring-cloud-starter-circuitbreaker-resilience4j</artifactId>
+    </dependency>
+
+    <!-- Resilience4j Spring Boot starter (auto-configures registries & MeterBinders on Spring Boot 4) -->
     <dependency>
       <groupId>io.github.resilience4j</groupId>
-      <artifactId>resilience4j-circuitbreaker</artifactId>
+      <artifactId>resilience4j-spring-boot3</artifactId>
+      <version>2.3.0</version>
     </dependency>
 
     <!-- Exposes /actuator/prometheus endpoint for Prometheus scraping -->
