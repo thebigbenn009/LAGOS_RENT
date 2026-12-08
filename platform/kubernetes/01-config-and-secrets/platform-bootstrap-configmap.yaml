@@ -1,0 +1,27 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: platform-bootstrap-config
+  namespace: lagos-rent-apps
+  labels:
+    app.kubernetes.io/part-of: lagos-rent
+    lagos-rent.io/layer: bootstrap
+data:
+  ENVIRONMENT: "minikube"
+  # Direct Kubernetes DNS address for Config Server (avoids Config/Eureka startup deadlock)
+  CONFIG_SERVER_URL: "http://config-server.lagos-rent-apps.svc.cluster.local:8888"
+  # Used in kubernetes-eureka profile
+  EUREKA_SERVER_URL: "http://discovery-service.lagos-rent-apps.svc.cluster.local:8761/eureka/"
+  # Cross-namespace CoreDNS coordinates pointing into lagos-rent-data
+  RABBITMQ_HOST: "rabbitmq.lagos-rent-data.svc.cluster.local"
+  RABBITMQ_PORT: "5672"
+  # Keycloak OIDC issuer
+  KEYCLOAK_ISSUER_URI: "http://keycloak.lagos-rent-data.svc.cluster.local:8080/realms/lagos-rent"
+  OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel-collector.lagos-rent-data.svc.cluster.local:4318/v1/traces"
+  # Synchronous internal service-to-service URLs (used by rental-service and notification-service)
+  LISTING_SERVICE_URL: "http://listing-service.lagos-rent-apps.svc.cluster.local:8082"
+  ACCOUNT_SERVICE_URL: "http://account-service.lagos-rent-apps.svc.cluster.local:8081"
+  # Safe sandbox defaults (never secret keys)
+  PAYMENT_PROVIDER_ACTIVE: "mock"
+  NOTIFICATION_PROVIDER_ACTIVE: "mock"
+  AWS_REGION: "eu-west-1"
