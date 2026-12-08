@@ -17,6 +17,7 @@ jobs:
     name: Detect Services to Release
     runs-on: ubuntu-latest
     outputs:
+      service_count: ${{ steps.filter.outputs.service_count }}
       matrix_json: ${{ steps.filter.outputs.matrix_json }}
     steps:
       - name: Checkout repository
@@ -28,6 +29,7 @@ jobs:
         id: filter
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "service_count=9" >> "$GITHUB_OUTPUT"
             echo 'matrix_json=["config-server","discovery-service","api-gateway","account-service","listing-service","rental-service","payment-service","search-service","notification-service"]' >> "$GITHUB_OUTPUT"
           else
             ./platform/scripts/detect-changed-services.sh "HEAD~1" | tee -a "$GITHUB_OUTPUT"
@@ -39,6 +41,7 @@ jobs:
   package-and-push:
     name: Package & Push (${{ matrix.service }})
     needs: detect-changes
+    if: ${{ needs.detect-changes.outputs.service_count != '0' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
