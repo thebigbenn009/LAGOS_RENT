@@ -7,7 +7,6 @@ positions:
 
 clients:
   - url: http://loki:3100/loki/api/v1/push
-
 scrape_configs:
   - job_name: lagos-rent-logs
     static_configs:
@@ -17,11 +16,22 @@ scrape_configs:
           job: lagos-rent
           environment: local
           __path__: /var/log/lagos-rent/*.log
-
     pipeline_stages:
-      # Extract service name from filename: e.g. /var/log/lagos-rent/payment-service.log -> service="payment-service"
       - regex:
           source: filename
           expression: ".*/(?P<service>[a-zA-Z0-9-]+)\\.log"
       - labels:
           service:
+
+  - job_name: lagos-rent-docker-logs
+    docker_sd_configs:
+      - host: unix:///var/run/docker.sock
+        refresh_interval: 5s
+        filters:
+          - name: label
+            values: [ "com.docker.compose.project=lagos_rent" ]
+    relabel_configs:
+      - source_labels: [ '__meta_docker_container_label_com_docker_compose_service' ]
+        target_label: 'service'
+      - target_label: 'job'
+        replacement: 'lagos-rent'

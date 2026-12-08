@@ -5,6 +5,7 @@ networks:
 volumes:
   postgres_data:
   rabbitmq_data:
+  keycloak_data:
 
 services:
   # 1. PostgreSQL Container (6 Isolated Databases)
@@ -55,16 +56,20 @@ services:
     container_name: lagos-rent-keycloak
     command: start-dev --import-realm
     environment:
+      KC_HEALTH_ENABLED: "true"
       KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN:-admin}
       KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+      KC_HOSTNAME: http://localhost:8180
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
     ports:
       - "8180:8080"
     volumes:
+      - keycloak_data:/opt/keycloak/data/h2
       - ./platform/keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json
     networks:
       - lagos-rent-net
     healthcheck:
-      test: [ "CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8080; echo -e 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3; cat <&3 | grep -q '200 OK'" ]
+      test: [ "CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000; echo -e 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3; cat <&3 | grep -q '200 OK'" ]
       interval: 15s
       timeout: 5s
       retries: 5
@@ -136,6 +141,7 @@ services:
     volumes:
       - ./platform/observability/promtail/promtail.yaml:/etc/promtail/config.yaml
       - ./.logs:/var/log/lagos-rent:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
     networks:
       - lagos-rent-net
     depends_on:
@@ -172,8 +178,10 @@ services:
     profiles: [ "apps" ]
     stop_grace_period: 25s
     environment:
-      CONFIG_REPO_URI: file:///config-repo
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318/v1/traces
+      SPRING_PROFILES_ACTIVE: native
+      SPRING_CLOUD_CONFIG_SERVER_NATIVE_SEARCH_LOCATIONS: file:///config-repo/
+      SPRING_CLOUD_CONFIG_SERVER_NATIVE_ADD_LABEL_LOCATIONS: "false"
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://otel-collector:4318/v1/traces
     volumes:
       - ../lagos_rent_config:/config-repo:ro
     ports:
@@ -190,7 +198,7 @@ services:
     stop_grace_period: 25s
     environment:
       CONFIG_SERVER_URL: http://config-server:8888
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318/v1/traces
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://otel-collector:4318/v1/traces
     ports:
       - "8761:8761"
     networks:
@@ -209,8 +217,9 @@ services:
     environment:
       CONFIG_SERVER_URL: http://config-server:8888
       EUREKA_SERVER_URL: http://discovery-service:8761/eureka/
-      KEYCLOAK_ISSUER_URI: http://keycloak:8080/realms/lagos-rent
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318/v1/traces
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/lagos-rent
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/lagos-rent/protocol/openid-connect/certs
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://otel-collector:4318/v1/traces
     ports:
       - "8080:8080"
     networks:
@@ -235,8 +244,9 @@ services:
       EUREKA_SERVER_URL: http://discovery-service:8761/eureka/
       ACCOUNT_DB_URL: jdbc:postgresql://postgresql:5432/account_db
       RABBITMQ_HOST: rabbitmq
-      KEYCLOAK_ISSUER_URI: http://keycloak:8080/realms/lagos-rent
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318/v1/traces
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/lagos-rent
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/lagos-rent/protocol/openid-connect/certs
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://otel-collector:4318/v1/traces
     ports:
       - "8081:8081"
     networks:
@@ -263,8 +273,9 @@ services:
       EUREKA_SERVER_URL: http://discovery-service:8761/eureka/
       LISTING_DB_URL: jdbc:postgresql://postgresql:5432/listing_db
       RABBITMQ_HOST: rabbitmq
-      KEYCLOAK_ISSUER_URI: http://keycloak:8080/realms/lagos-rent
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318/v1/traces
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/lagos-rent
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/lagos-rent/protocol/openid-connect/certs
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://otel-collector:4318/v1/traces
       AWS_REGION: ${AWS_REGION:-eu-west-1}
       AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-test}
       AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-test}
@@ -295,8 +306,9 @@ services:
       RENTAL_DB_URL: jdbc:postgresql://postgresql:5432/rental_db
       LISTING_SERVICE_URL: http://listing-service:8082
       RABBITMQ_HOST: rabbitmq
-      KEYCLOAK_ISSUER_URI: http://keycloak:8080/realms/lagos-rent
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318/v1/traces
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/lagos-rent
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/lagos-rent/protocol/openid-connect/certs
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://otel-collector:4318/v1/traces
     ports:
       - "8083:8083"
     networks:
@@ -323,8 +335,9 @@ services:
       EUREKA_SERVER_URL: http://discovery-service:8761/eureka/
       PAYMENT_DB_URL: jdbc:postgresql://postgresql:5432/payment_db
       RABBITMQ_HOST: rabbitmq
-      KEYCLOAK_ISSUER_URI: http://keycloak:8080/realms/lagos-rent
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318/v1/traces
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/lagos-rent
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/lagos-rent/protocol/openid-connect/certs
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://otel-collector:4318/v1/traces
     ports:
       - "8084:8084"
     networks:
@@ -351,8 +364,9 @@ services:
       EUREKA_SERVER_URL: http://discovery-service:8761/eureka/
       SEARCH_DB_URL: jdbc:postgresql://postgresql:5432/search_db
       RABBITMQ_HOST: rabbitmq
-      KEYCLOAK_ISSUER_URI: http://keycloak:8080/realms/lagos-rent
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318/v1/traces
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/lagos-rent
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/lagos-rent/protocol/openid-connect/certs
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://otel-collector:4318/v1/traces
     ports:
       - "8085:8085"
     networks:
@@ -382,8 +396,10 @@ services:
       NOTIFICATION_SERVICE_CLIENT_SECRET: ${NOTIFICATION_SERVICE_CLIENT_SECRET:-secret}
       RESEND_API_KEY: ${RESEND_API_KEY:-re_mock_key}
       RABBITMQ_HOST: rabbitmq
-      KEYCLOAK_ISSUER_URI: http://keycloak:8080/realms/lagos-rent
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318/v1/traces
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/lagos-rent
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/lagos-rent/protocol/openid-connect/certs
+      KEYCLOAK_TOKEN_URI: http://keycloak:8080/realms/lagos-rent/protocol/openid-connect/token
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://otel-collector:4318/v1/traces
     ports:
       - "8086:8086"
     networks:
