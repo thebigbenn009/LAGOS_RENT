@@ -2,6 +2,8 @@
 
 [![CI Validation](https://github.com/thebigbenn009/LAGOS_RENT/actions/workflows/ci-pr-validation.yml/badge.svg)](https://github.com/thebigbenn009/LAGOS_RENT/actions/workflows/ci-pr-validation.yml) [![CD Release](https://github.com/thebigbenn009/LAGOS_RENT/actions/workflows/cd-main-release.yml/badge.svg?branch=main)](https://github.com/thebigbenn009/LAGOS_RENT/actions/workflows/cd-main-release.yml)
 
+**[Watch the Live Architecture & Saga Walkthrough (Loom) →](https://www.loom.com/share/06c18231ce5a4400b758d8098a139de1)**
+
 Renting an apartment in Lagos often means dealing with fake or double-rented listings, hidden
 agency, legal, and caution fees added at the last minute, and payment disputes when money changes
 hands before a unit is actually locked down.
@@ -284,13 +286,37 @@ the same build and security stages to practise declarative Jenkins pipelines.
 
 ---
 
+## Observability & CI in action
+
+### Distributed trace across API Gateway, `rental-service`, and `listing-service` (Grafana Tempo)
+
+An 18-span OpenTelemetry trace captured on `POST /api/v1/rentals/applications` showing JWT authentication and `traceparent` context propagation from `api-gateway` through `rental-service` to `listing-service`.
+
+![Distributed trace in Grafana Tempo](docs/images/tempo-distributed-trace.png)
+
+### HTTP request metrics across services (Prometheus / Grafana)
+
+Live per-service request rates scraped by Prometheus (`http_server_requests_seconds_count`) during end-to-end verification.
+
+![HTTP request metrics in Grafana](docs/images/grafana-metrics.png)
+
+### Pull request validation pipeline (GitHub Actions)
+
+Automated PR validation running Gitleaks secret scanning, changed-service detection, unit/contract test jobs, and Testcontainers integration/Docker builds.
+
+![GitHub Actions PR validation pipeline](docs/images/github-actions-ci.png)
+
+---
+
 ## Repository layout
 
 ```text
 .
 ├── .github/workflows/     # CI validation, release, and promotion workflows
 ├── docker/                # PostgreSQL multi-database initialization scripts
-├── docs/architecture/     # Architecture specification and implementation guide
+├── docs/
+│   ├── architecture/      # Architecture specification and implementation guide
+│   └── images/            # Observability and CI pipeline screenshots
 ├── platform/
 │   ├── keycloak/          # Realm export with local OIDC roles and clients
 │   ├── observability/     # OTel Collector, Prometheus, Tempo, Loki, Promtail, Grafana configs
